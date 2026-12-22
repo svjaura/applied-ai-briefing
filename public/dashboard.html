@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Applied AI — Engagement Telemetry Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #181f2e;
+    --border: rgba(255,255,255,0.08);
+    --text: #f1efe9;
+    --muted: #9aa3b2;
+    --copper: #d98245;
+    --teal: #2ec4b6;
+    --red: #e05a47;
+    --gold: #eab308;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 20px 80px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px; }
+  .brand { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--copper); }
+  h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: 36px; font-weight: 400; margin: 4px 0 0; letter-spacing: -0.01em; }
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+  .btn:hover { border-color: var(--copper); }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-right: 6px; box-shadow: 0 0 8px var(--teal); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .kpi-val { font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  h2 { font-family: 'Instrument Serif', Georgia, serif; font-size: 26px; font-weight: 400; margin: 28px 0 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(217,130,69,0.16); color: var(--copper); }
+  .badge-teal { background: rgba(46,196,182,0.15); color: var(--teal); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin: 12px 0 6px; padding-top: 6px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+  .bar-ret { width: 100%; background: var(--teal); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.85; }
+  .bar-rep { width: 100%; background: var(--copper); border-radius: 3px 3px 0 0; margin-top: 2px; }
+  .axis { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .meta-row strong { color: var(--text); }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; color: var(--text); }
+  .chip.replay { border-color: rgba(217,130,69,0.45); color: #f6b384; }
+  .chip.stop { border-color: rgba(224,90,71,0.4); color: #f7a195; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .feed { max-height: 340px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .feed-row { padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; }
+  .feed-ts { color: var(--muted); min-width: 78px; }
+  .feed-type { color: var(--teal); min-width: 125px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">Applied AI · In-House Engagement Telemetry</div>
+      <h1>Newsletter &amp; Video Analytics</h1>
+    </div>
+    <div class="actions">
+      <span class="mono" style="color:var(--muted)"><span class="live-dot"></span>Auto-refresh 5s</span>
+      <a class="btn" href="/" target="_blank">Open Newsletter ↗</a>
+      <button class="btn" id="qaToggleBtn" onclick="toggleQa()">Show QA Test Events</button>
+      <button class="btn" onclick="exportJson()">Export JSON</button>
+      <button class="btn" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div id="qaBanner" class="mono" style="font-size:12px;color:var(--muted);margin-bottom:14px"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Per-Video Retention, Stop Points &amp; Replay Hotspots</h2>
+  <p style="color:var(--muted);font-size:13px;margin-top:-6px">Teal bars = viewer retention per 5-second slice. Copper highlights = rewatch / replay spikes.</p>
+  <div class="grid-2" id="videosGrid"></div>
+
+  <h2>Viewer Sessions (Who Watched, Where They Stopped, What They Replayed)</h2>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Viewer / Session</th>
+          <th>Device</th>
+          <th>Scroll</th>
+          <th>Videos Watched &amp; Exact Stop Points</th>
+          <th>Replays &amp; Clicks</th>
+          <th>Last Active</th>
+        </tr>
+      </thead>
+      <tbody id="sessionsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid-2" style="margin-top:24px">
+    <div class="card">
+      <h2 style="margin-top:0">Poll Votes &amp; Story Clicks</h2>
+      <div id="pollsAndClicks"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Reader Feedback Submissions</h2>
+      <div id="feedbackBox"></div>
+    </div>
+  </div>
+
+  <h2>Live Event Stream</h2>
+  <div class="card">
+    <div class="feed" id="eventFeed"></div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const key = params.get("key") || "";
+let includeQa = false;
+let lastData = null;
+function toggleQa() { includeQa = !includeQa; load(); }
+async function logout() { await fetch("/api/dashboard-logout", { method: "POST" }); location.reload(); }
+
+function fmtSec(s) {
+  if (s == null || isNaN(s)) return "—";
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return m + ":" + String(r).padStart(2, "0");
+}
+
+function fmtTime(iso) {
+  if (!iso) return "—";
+  try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+  catch { return iso; }
+}
+
+async function load() {
+  const q = new URLSearchParams(); if (key) q.set("key", key); if (includeQa) q.set("includeQa", "1");
+  const res = await fetch("/api/analytics?" + q.toString());
+  if (res.status === 403) { location.reload(); return; }
+  if (!res.ok) return;
+  const d = await res.json();
+  lastData = d;
+  render(d);
+}
+
+function render(d) {
+  const t = d.totals;
+  const qm = d.qaMeta || { qaEvents: 0, realEvents: 0, includeQa: false };
+  const qaBtn = document.getElementById("qaToggleBtn");
+  if (qaBtn) qaBtn.textContent = (qm.includeQa ? "Hide" : "Show") + ` QA Test Events (${qm.qaEvents})`;
+  const qaBanner = document.getElementById("qaBanner");
+  if (qaBanner) qaBanner.textContent = qm.includeQa
+    ? `Showing all activity (${qm.realEvents} real events + ${qm.qaEvents} QA test events labeled [QA TEST])`
+    : `Showing real viewers only (${qm.realEvents} events) · ${qm.qaEvents} QA test events excluded from main metrics`;
+  document.getElementById("kpis").innerHTML = [
+    ["Unique Sessions", t.sessions, "Tracked via link token or session ID"],
+    ["Video Plays", t.totalPlays, "Across all 6 embedded videos"],
+    ["Avg Completion", t.overallAvgCompletion + "%", "Mean furthest point reached"],
+    ["Replays Detected", t.totalReplays, "Scrub-backs & segment rewatches"],
+    ["Interactive Actions", t.interactiveActions + t.storyClicks, "Sliders, chapters, polls & links"],
+    ["Feedback Forms", t.feedbackSubmissions, "Submitted from newsletter page"]
+  ].map(([l, v, s]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
+
+  document.getElementById("videosGrid").innerHTML = d.videos.map(v => {
+    const maxV = Math.max(1, ...v.retentionBuckets.map(b => b.viewers));
+    const maxR = Math.max(1, ...v.replayBuckets.map(b => b.count));
+    const bars = v.retentionBuckets.map((b, i) => {
+      const r = v.replayBuckets[i]?.count || 0;
+      const hRet = Math.round((b.viewers / maxV) * 44);
+      const hRep = r > 0 ? Math.max(6, Math.round((r / maxR) * 18)) : 0;
+      return `<div class="bar-col" title="${fmtSec(b.sec)}-${fmtSec(b.sec+5)}: ${b.viewers} viewers, ${r} replays">
+        ${hRep ? `<div class="bar-rep" style="height:${hRep}px"></div>` : ""}
+        <div class="bar-ret" style="height:${Math.max(2, hRet)}px;opacity:${b.viewers ? 0.9 : 0.15}"></div>
+      </div>`;
+    }).join("");
+    const replayChips = v.replays.slice(0, 5).map(r => `<span class="chip replay">↺ ${r.viewer}: ${fmtSec(r.fromSec)} → ${fmtSec(r.toSec)}</span>`).join("");
+    const stopChips = v.stopPoints.slice(0, 5).map(s => `<span class="chip stop">■ ${s.viewer} stopped @ ${fmtSec(s.sec)} (${s.pct}%)</span>`).join("");
+    return `<div class="card">
+      <div class="card-head">
+        <div>
+          <span class="badge">${v.issue}</span>
+          <strong style="margin-left:8px">${v.title}</strong>
+        </div>
+        <span class="badge badge-teal">${v.avgMaxPct}% avg</span>
+      </div>
+      <div class="bars">${bars}</div>
+      <div class="axis"><span>0:00</span><span>${fmtSec(v.duration/2)}</span><span>${fmtSec(v.duration)}</span></div>
+      <div class="meta-row">
+        <span>Plays: <strong>${v.plays}</strong></span>
+        <span>Viewers: <strong>${v.uniqueViewers}</strong></span>
+        <span>Completions: <strong>${v.completions}</strong></span>
+        <span>Replays: <strong>${v.replayCount}</strong></span>
+      </div>
+      ${(replayChips || stopChips) ? `<div class="chip-list">${replayChips}${stopChips}</div>` : `<div style="font-size:12px;color:var(--muted);margin-top:8px">No playback events recorded yet.</div>`}
+    </div>`;
+  }).join("");
+
+  document.getElementById("sessionsBody").innerHTML = d.sessions.length ? d.sessions.map(s => {
+    const vids = s.videos.length ? s.videos.map(v => `<div style="margin-bottom:4px"><strong>${v.title}</strong>: ${v.maxPct}% (${v.completed ? "Completed" : "stopped @ " + fmtSec(v.stopSec ?? v.lastSec)})${v.replays ? ` · <span style="color:var(--copper)">${v.replays} replay(s)</span>` : ""}</div>`).join("") : "<span style='color:var(--muted)'>Browsed page only</span>";
+    const acts = [
+      ...s.replays.map(r => `↺ ${r.videoId}: ${fmtSec(r.fromSec)}→${fmtSec(r.toSec)}`),
+      ...s.clicks.slice(-4).map(c => c.label)
+    ].join("<br>") || "<span style='color:var(--muted)'>—</span>";
+    return `<tr>
+      <td><strong>${s.viewer}</strong>${s.isQa ? ' <span class="badge" style="margin-left:6px">QA TEST</span>' : ""}<div class="mono" style="color:var(--muted)">${s.sessionId.slice(0,12)}</div></td>
+      <td>${s.device}</td>
+      <td class="mono">${s.maxScrollPct}%</td>
+      <td>${vids}</td>
+      <td style="font-size:12px">${acts}</td>
+      <td class="mono">${fmtTime(s.lastSeen)}</td>
+    </tr>`;
+  }).join("") : "<tr><td colspan='6' style='color:var(--muted)'>No sessions yet.</td></tr>";
+
+  const pollsHtml = Object.entries(d.pollVotes).map(([q, choices]) =>
+    `<div style="margin-bottom:12px"><div style="font-weight:600;font-size:13px;margin-bottom:4px">${q}</div>` +
+    Object.entries(choices).map(([c, n]) => `<span class="chip" style="margin-right:6px">${c}: ${n}</span>`).join("") + "</div>"
+  ).join("") || "<p style='color:var(--muted);font-size:13px'>No poll votes yet.</p>";
+
+  const clicksHtml = Object.entries(d.storyClicks).map(([k, n]) => `<div style="font-size:13px;margin:4px 0"><strong>${n}×</strong> ${k}</div>`).join("") || "<p style='color:var(--muted);font-size:13px'>No story clicks yet.</p>";
+  document.getElementById("pollsAndClicks").innerHTML = pollsHtml + "<hr style='border:0;border-top:1px solid var(--border);margin:14px 0'><strong>Story Link Clicks</strong>" + clicksHtml;
+
+  document.getElementById("feedbackBox").innerHTML = d.feedbackForms.length ? d.feedbackForms.map(f => `
+    <div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;font-size:13px">
+      <div><strong>${f.viewer}</strong> <span class="mono" style="color:var(--muted)">${fmtTime(f.ts)}</span></div>
+      <div>Format: <strong>${f.format || "—"}</strong> · Style: <strong>${f.style || "—"}</strong></div>
+      ${f.nextTopic ? `<div>Next topic: ${f.nextTopic}</div>` : ""}
+      ${f.notes ? `<div style="color:var(--muted)">Notes: ${f.notes}</div>` : ""}
+    </div>
+  `).join("") : "<p style='color:var(--muted);font-size:13px'>No feedback forms submitted yet.</p>";
+
+  document.getElementById("eventFeed").innerHTML = d.recentEvents.map(e => `
+    <div class="feed-row">
+      <span class="feed-ts">${fmtTime(e.ts)}</span>
+      <span class="feed-type">${e.type}</span>
+      <span>${e.isQa ? "[QA TEST] " : ""}${e.viewer || "anon"}${e.videoId ? " · " + e.videoId : ""}${e.currentTime != null ? " @ " + fmtSec(e.currentTime) : ""}${e.fromSec != null ? " (" + fmtSec(e.fromSec) + "→" + fmtSec(e.toSec) + ")" : ""}${e.action ? " · " + e.action : ""}${e.label ? " · " + e.label : ""}${e.choice ? " · " + e.choice : ""}</span>
+    </div>
+  `).join("");
+}
+
+function exportJson() {
+  if (!lastData) return;
+  const blob = new Blob([JSON.stringify(lastData, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "applied-ai-analytics.json";
+  a.click();
+}
+
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

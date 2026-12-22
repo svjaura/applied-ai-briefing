@@ -14,7 +14,17 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(EVENTS_FILE)) fs.writeFileSync(EVENTS_FILE, "");
 
 const PORT = Number(process.env.PORT || 8787);
-const DASHBOARD_KEY = process.env.DASHBOARD_KEY || "applied-ai-2026";
+function loadDashboardKey() {
+  if (process.env.DASHBOARD_KEY) return process.env.DASHBOARD_KEY.trim();
+  try {
+    const txt = fs.readFileSync(path.join(DATA_DIR, "dashboard_access.txt"), "utf8");
+    const mm = txt.match(/^Access Key:\s*(\S+)\s*$/m);
+    if (mm) return mm[1];
+  } catch {}
+  // No key configured: dashboard stays locked.
+  return crypto.randomBytes(32).toString("hex");
+}
+const DASHBOARD_KEY = loadDashboardKey();
 
 const DASHBOARD_COOKIE = "aa_dash_auth";
 const DASHBOARD_TOKEN = crypto.createHmac("sha256", DASHBOARD_KEY).update("applied-ai-dashboard-session-v1").digest("hex");

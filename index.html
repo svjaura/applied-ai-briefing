@@ -498,7 +498,7 @@
 
   <main class="body-pad">
     <div class="editors-note">
-      <strong class="label">EDITOR'S NOTE:</strong> This is a working Issue 01 prototype built around the format we discussed on Monday's call: short visual briefings executives will actually finish, a curated Top 5 modeled on The Cyber Briefing, an interactive data section, and all three cuts from Alan's job-application topic archived below. Every play, pause, replay, stop point, and link click is recorded by our in-house reader analytics so we can see what actually holds attention. Let us know what you would change before we take this live.
+      <strong class="label">EDITOR'S NOTE:</strong> Welcome to the first issue of the Applied AI Weekly Briefing. Each week we bring you short video briefings on the research that matters for hiring, pay, and how AI is changing work, along with a curated Top 5 and an interactive look at the data. This week: how AI is lowering the barriers to starting a business, and why resumes stop telling employers much once applying costs nothing. We would love to hear what you think, so please share your thoughts in the feedback section at the bottom.
     </div>
 
     <!-- ISSUE 01: FEATURED VIDEOS -->
@@ -666,7 +666,7 @@
     <section id="issue-00">
       <div class="sec-header navy">
         <h2>Issue 00 Archive: When Applying Costs $0</h2>
-        <p>The three mockups on Alan's job-application topic, embedded and tracked identically to Issue 01.</p>
+        <p>Three visual briefings on what happens to hiring when the cost of applying falls to zero.</p>
       </div>
 
       <div class="video-box" id="studio-ep01">
@@ -704,7 +704,7 @@
     <section id="feedback">
       <div class="sec-header navy">
         <h2>Reader Feedback</h2>
-        <p>Take 20 seconds to tell us what to keep, cut, or change before we send this to outside executives.</p>
+        <p>Take 20 seconds to tell us what you liked and what you would like to see in Issue 02.</p>
       </div>
 
       <div class="form-card">
@@ -745,8 +745,7 @@
   </main>
 
   <footer class="email-footer">
-    <div><strong>Applied AI</strong> · Weekly Executive Briefing Prototype</div>
-    <div id="trackerMode">Reader engagement analytics active</div>
+    <div><strong>Applied AI</strong> · Weekly Executive Briefing</div>
   </footer>
 </div>
 
@@ -998,3 +997,39 @@ function setPolicy(mode) {
   const box = document.getElementById("policy-callout");
   if (mode === "cash") {
     box.style.borderLeftColor = "#64748b";
+    box.style.background = "#f7f7f4";
+    box.innerHTML = "<strong>Low-Leverage Mechanism:</strong> Chetty et al. (2026) used IPO windfalls and IRS records to show that startup cash explains very little of the entrepreneurship gap. Large wealth windfalls barely budge startup rates.";
+  } else {
+    box.style.background = "#f7f7f4";
+    box.style.borderLeftColor = "#162b49";
+    box.innerHTML = "<strong>High-Leverage Mechanism:</strong> Early operational know-how (licensing, LLC setup, bidding, networks) explains most of the founder gap. Marginal founders brought into the pipeline build firms <strong>just as successful</strong> as existing founders.";
+  }
+  sendEvent({ type: "interactive_action", action: "lost_edisons_toggle", detail: mode });
+}
+
+function trackStory(label, href) {
+  sendEvent({ type: "story_click", label, href }, true);
+}
+
+function castVote(question, choice, btn) {
+  btn.parentElement.querySelectorAll(".vote-btn").forEach(b => b.classList.remove("voted"));
+  btn.classList.add("voted");
+  sendEvent({ type: "poll_vote", question, choice });
+}
+
+function submitFeedback(e) {
+  e.preventDefault();
+  sendEvent({
+    type: "feedback_submit",
+    format: document.getElementById("fbFormat").value,
+    style: document.getElementById("fbStyle").value,
+    nextTopic: document.getElementById("fbTopic").value.trim(),
+    notes: document.getElementById("fbNotes").value.trim()
+  });
+  document.getElementById("fbConfirm").textContent = "Thank you for your feedback.";
+  document.getElementById("fbTopic").value = "";
+  document.getElementById("fbNotes").value = "";
+}
+</script>
+</body>
+</html>
